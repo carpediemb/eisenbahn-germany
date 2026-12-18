@@ -1,0 +1,16 @@
+name = "eisenbahn-germany"
+main = "src/worker/index.ts"
+compatibility_date = "2026-10-01"
+account_id = "3ab8ba861c376f301ac4445ff0777f62"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
