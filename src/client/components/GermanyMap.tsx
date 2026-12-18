@@ -111,6 +111,7 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
   highContrast,
   onSelectRoute,
 }) => {
+  const [zoomed, setZoomed] = React.useState(false);
   const map = useMemo(() => getMap(game.mode), [game.mode]);
   const playerMap = useMemo(
     () => new Map(game.players.map((p) => [p.id, p])),
@@ -130,12 +131,22 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
 
   return (
     <div
-      className={`map-stage ${highContrast ? 'map-stage--contrast' : ''}`}
+      className={`map-stage ${highContrast ? 'map-stage--contrast' : ''} ${zoomed ? 'map-stage--zoomed' : ''}`}
       data-testid="germany-map"
     >
+      <button
+        type="button"
+        className="map-zoom-btn"
+        onClick={() => setZoomed((z) => !z)}
+        data-testid="map-zoom-toggle"
+        aria-label={zoomed ? 'Fit full Germany map' : 'Zoom in on Germany map'}
+      >
+        {zoomed ? 'Fit Map' : 'Zoom +'}
+      </button>
+      <div className="map-scroll-inner">
       <svg
-        className="germany-svg"
-        viewBox="0 0 900 1060"
+        className={`germany-svg ${zoomed ? 'germany-svg--zoomed' : ''}`}
+        viewBox="82 46 736 968"
         role="img"
         aria-label={`Germany railway map (${map.title})`}
       >
@@ -159,17 +170,17 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
         </defs>
 
         {/* Ocean / Parchment Canvas */}
-        <rect x="0" y="0" width="900" height="1060" fill="url(#parchmentGrad)" />
+        <rect x="82" y="46" width="736" height="968" fill="url(#parchmentGrad)" />
 
         {/* Subtle Sea Tints in North */}
         {!highContrast && (
           <g opacity="0.35">
-            <path d="M 0 0 L 410 0 L 340 165 L 200 220 L 0 265 Z" fill="#B9CED6" />
-            <path d="M 410 0 L 900 0 L 900 195 L 680 120 L 450 108 Z" fill="#B9CED6" />
-            <text x="95" y="138" className="atlas-sea-label">
+            <path d="M 82 46 L 410 46 L 340 165 L 200 220 L 82 265 Z" fill="#B9CED6" />
+            <path d="M 410 46 L 818 46 L 818 195 L 680 120 L 450 108 Z" fill="#B9CED6" />
+            <text x="120" y="148" className="atlas-sea-label">
               NORDSEE
             </text>
-            <text x="695" y="76" className="atlas-sea-label">
+            <text x="678" y="88" className="atlas-sea-label">
               OSTSEE
             </text>
           </g>
@@ -177,20 +188,20 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
 
         {/* Engraved Vintage Atlas Double Border */}
         <rect
-          x="14"
-          y="14"
-          width="872"
-          height="1032"
+          x="90"
+          y="54"
+          width="720"
+          height="952"
           fill="none"
           stroke={highContrast ? '#7D7669' : '#96794C'}
           strokeWidth="2.5"
           rx="10"
         />
         <rect
-          x="22"
-          y="22"
-          width="856"
-          height="1016"
+          x="97"
+          y="61"
+          width="706"
+          height="938"
           fill="none"
           stroke={highContrast ? '#B4AEA0' : '#BFA475'}
           strokeWidth="1"
@@ -200,27 +211,27 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
         {/* Subtle Graticule Lines */}
         {!highContrast && (
           <g stroke="#B89F72" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="4 6">
-            <line x1="22" y1="260" x2="878" y2="260" />
-            <line x1="22" y1="530" x2="878" y2="530" />
-            <line x1="22" y1="800" x2="878" y2="800" />
-            <line x1="300" y1="22" x2="300" y2="1038" />
-            <line x1="600" y1="22" x2="600" y2="1038" />
+            <line x1="97" y1="260" x2="803" y2="260" />
+            <line x1="97" y1="530" x2="803" y2="530" />
+            <line x1="97" y1="800" x2="803" y2="800" />
+            <line x1="300" y1="61" x2="300" y2="999" />
+            <line x1="600" y1="61" x2="600" y2="999" />
           </g>
         )}
 
         {/* Vintage Cartouche Header */}
-        <g transform="translate(52, 48)">
+        <g transform="translate(114, 72)">
           <text className="atlas-cartouche-title" x="0" y="18">
             DEUTSCHLAND
           </text>
-          <text className="atlas-cartouche-sub" x="0" y="37">
+          <text className="atlas-cartouche-sub" x="0" y="36">
             {map.title.toUpperCase()} · EISENBAHN-ATLAS
           </text>
         </g>
 
         {/* Decorative Compass Rose (Bottom Left) */}
         {!highContrast && (
-          <g transform="translate(104, 944)" opacity="0.55">
+          <g transform="translate(152, 944)" opacity="0.55">
             <circle cx="0" cy="0" r="34" fill="none" stroke="#8C6F43" strokeWidth="1.2" />
             <circle cx="0" cy="0" r="28" fill="none" stroke="#8C6F43" strokeWidth="0.6" strokeDasharray="3 3" />
             <polygon points="0,-32 6,-6 0,-11 -6,-6" fill="#8C3326" />
@@ -485,7 +496,7 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
             const lx = city.x + (city.labelDx ?? 0);
             const ly = city.y + (city.labelDy ?? -18);
             const anchor = city.labelAnchor ?? 'middle';
-            const approxW = city.name.length * 7.8 + 14;
+            const approxW = city.name.length * 8.6 + 16;
             const pillX =
               anchor === 'middle' ? lx - approxW / 2 : anchor === 'end' ? lx - approxW + 4 : lx - 4;
 
@@ -531,18 +542,18 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
                 {/* Readable Parchment Label Pill */}
                 <rect
                   x={pillX}
-                  y={ly - 12.5}
+                  y={ly - 13.5}
                   width={approxW}
-                  height={18}
-                  rx={5}
+                  height={20}
+                  rx={5.5}
                   fill={isHighlighted ? '#A93226' : highContrast ? '#FFFFFF' : '#FCF7EA'}
-                  fillOpacity={isHighlighted ? '0.96' : '0.92'}
+                  fillOpacity={isHighlighted ? '0.96' : '0.94'}
                   stroke={isHighlighted ? '#5B140C' : '#947B53'}
-                  strokeWidth={isHighlighted ? '1.5' : '0.9'}
+                  strokeWidth={isHighlighted ? '1.5' : '1'}
                 />
                 <text
                   x={lx}
-                  y={ly + 0.5}
+                  y={ly + 1}
                   textAnchor={anchor}
                   className={`city-label ${isHighlighted ? 'city-label--highlighted' : ''}`}
                 >
@@ -553,6 +564,7 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
           })}
         </g>
       </svg>
+      </div>
     </div>
   );
 };

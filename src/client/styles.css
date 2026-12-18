@@ -1630,6 +1630,119 @@ button.train-card:disabled {
   text-align: center;
 }
 
+/* Dedicated Join Screen & Status Pills */
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cta-row__pair {
+  display: inline-flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.join-page-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 520px;
+  margin: 24px auto 40px;
+  padding: 0 16px;
+}
+
+.join-page-card {
+  background: var(--bg-paper);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 24px 22px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.join-page-card h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+}
+
+.join-page-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.joined-pill {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: #e3f5eb;
+  border: 1.5px solid #88c9a5;
+  color: #144d30;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.turn-wait-pill {
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  background: #f4ead6;
+  border: 1px solid var(--border-strong);
+  color: #4f3c20;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.turn-wait-pill--active {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: #4a3104;
+}
+
+.map-stage {
+  position: relative;
+}
+
+.map-scroll-inner {
+  width: 100%;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.map-zoom-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: rgba(255, 253, 247, 0.94);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.germany-svg {
+  max-height: 75vh;
+}
+
+.germany-svg--zoomed {
+  width: 145%;
+  min-width: 540px;
+  max-height: none;
+}
+
+.city-label {
+  font-size: 13.4px;
+}
+
 /* ============================================================
    RESPONSIVE VISIBILITY & MOBILE LAYOUT (320px .. 980px)
    ============================================================ */
@@ -1644,6 +1757,10 @@ button.train-card:disabled {
     grid-template-columns: 1fr;
   }
 
+  .lobby-grid--guest .lobby-seats {
+    order: -1;
+  }
+
   .rules-grid {
     grid-template-columns: 1fr;
   }
@@ -1656,6 +1773,12 @@ button.train-card:disabled {
 
   .germany-svg {
     max-height: 50vh;
+  }
+
+  .germany-svg--zoomed {
+    width: 165%;
+    min-width: 600px;
+    max-height: none;
   }
 
   .desktop-only {
@@ -1700,30 +1823,75 @@ button.train-card:disabled {
 
 @media (max-width: 600px) {
   .home-topbar {
-    padding: 12px 14px;
+    padding: 10px 14px;
+  }
+
+  .brand-mark h1 {
+    font-size: 1.25rem;
   }
 
   .home-hero {
     padding: 4px 12px 24px;
-    gap: 16px;
+    gap: 14px;
   }
 
   .hero-panel {
-    padding: 18px 16px;
+    padding: 14px 14px 16px;
+    gap: 12px;
   }
 
-  .mode-cards,
-  .setup-inline,
-  .join-fields {
-    grid-template-columns: 1fr;
+  .wax-pill {
+    margin-bottom: 2px;
+    font-size: 0.72rem;
+  }
+
+  .hero-title {
+    font-size: 1.5rem;
+  }
+
+  .hero-subtitle {
+    font-size: 0.88rem;
+    line-height: 1.42;
+  }
+
+  .mode-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mode-card {
+    padding: 10px 10px;
+  }
+
+  .mode-card__sub {
+    font-size: 0.74rem;
+  }
+
+  .setup-inline {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
   }
 
   .cta-row {
     flex-direction: column;
+    gap: 8px;
   }
 
-  .cta-row .btn {
+  .cta-row__main {
     width: 100%;
+  }
+
+  .cta-row__pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .cta-row__pair .btn {
+    width: 100%;
+    padding: 10px 10px;
+    font-size: 0.9rem;
   }
 
   .game-topbar {
@@ -1739,7 +1907,7 @@ button.train-card:disabled {
   }
 
   .market-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 
   .market-grid {

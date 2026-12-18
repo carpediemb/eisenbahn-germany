@@ -40,7 +40,7 @@ import { GermanyMap } from './components/GermanyMap';
 import { QrCode } from './components/QrCode';
 import { RulesModal } from './components/RulesModal';
 
-type Screen = 'home' | 'lobby' | 'game';
+type Screen = 'home' | 'join' | 'lobby' | 'game';
 type MobileTab = 'market' | 'hand' | 'tickets' | 'routes';
 
 function getStoredSeat(code: string): { playerToken: string; name: string } | null {
@@ -69,7 +69,7 @@ export const App: React.FC = () => {
     return (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   }, []);
 
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>(initialRoomParam ? 'join' : 'home');
   const [selectedMode, setSelectedMode] = useState<GameMode>('quick');
   const [soloBotCount, setSoloBotCount] = useState<number>(2);
   const [playerName, setPlayerName] = useState<string>(() => {
@@ -80,7 +80,7 @@ export const App: React.FC = () => {
     }
   });
   const [joinCode, setJoinCode] = useState<string>(initialRoomParam);
-  const [showJoinForm, setShowJoinForm] = useState<boolean>(Boolean(initialRoomParam));
+  const [joiningPending, setJoiningPending] = useState<boolean>(false);
 
   // Solo state
   const [soloState, setSoloState] = useState<GameState | null>(null);
@@ -153,6 +153,7 @@ export const App: React.FC = () => {
       activeNameRef.current = cleanName;
       setIsMultiplayer(true);
       setWsStatus('connecting');
+      setJoiningPending(true);
       setErrorBanner(null);
 
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -182,11 +183,13 @@ export const App: React.FC = () => {
           const msg = JSON.parse(String(ev.data)) as ServerWsMessage;
           if (msg.type === 'pong') return;
           if (msg.type === 'error') {
+            setJoiningPending(false);
             setErrorBanner(msg.message);
             return;
           }
           if (msg.type === 'joined') {
             saveStoredSeat(cleanCode, msg.playerToken, cleanName);
+            setJoiningPending(false);
             setRoomSnapshot(msg.snapshot);
             setScreen(msg.snapshot.game ? 'game' : 'lobby');
             setErrorBanner(null);
@@ -196,6 +199,7 @@ export const App: React.FC = () => {
             return;
           }
           if (msg.type === 'snapshot') {
+            setJoiningPending(false);
             setRoomSnapshot(msg.snapshot);
             setScreen(msg.snapshot.game ? 'game' : 'lobby');
           }
@@ -209,6 +213,7 @@ export const App: React.FC = () => {
           window.clearInterval(pingRef.current);
           pingRef.current = null;
         }
+        setJoiningPending(false);
         if (activeRoomCodeRef.current === cleanCode) {
           setWsStatus('reconnecting');
           reconnectRef.current = window.setTimeout(() => {
@@ -441,14 +446,23 @@ export const App: React.FC = () => {
     });
   }, [game, map.routes, selfPlayer]);
 
-  const claimableRouteIds = useMemo(() => {
+  const affordableRouteIds = useMemo(() => {
     const s = new Set<string>();
-    if (!canTakeMainAction) return s;
     for (const item of routeStatusList) {
       if (item.affordable) s.add(item.route.id);
     }
     return s;
-  }, [canTakeMainAction, routeStatusList]);
+  }, [routeStatusList]);
+
+  const claimableRouteIds = useMemo(() => {
+    if (!canTakeMainAction) return new Set<string>();
+    return affordableRouteIds;
+  }, [affordableRouteIds, canTakeMainAction]);
+
+  const ownedRouteCount = useMemo(() => {
+    if (!game || !selfPlayer) return 0;
+    return Object.values(game.claimedRoutes).filter((pid) => pid === selfPlayer.id).length;
+  }, [game, selfPlayer]);
 
   const selectedRouteInfo = useMemo(
     () => routeStatusList.find((r) => r.route.id === selectedRouteId) ?? null,
@@ -669,69 +683,34 @@ export const App: React.FC = () => {
             <div className="cta-row">
               <button
                 type="button"
-                className="btn btn--primary btn--lg"
+                className="btn btn--primary btn--lg cta-row__main"
                 onClick={handleStartSolo}
                 data-testid="play-solo-btn"
               >
                 Play {selectedMode === 'quick' ? 'Quick' : 'Standard'} Solo
               </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--lg"
-                onClick={handleHostRoom}
-                data-testid="host-game-btn"
-              >
-                Host Multiplayer Room
-              </button>
-              <button
-                type="button"
-                className="btn btn--outline btn--lg"
-                onClick={() => setShowJoinForm((v) => !v)}
-                data-testid="join-open-btn"
-              >
-                Join with Code
-              </button>
+              <div className="cta-row__pair">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--lg"
+                  onClick={handleHostRoom}
+                  data-testid="host-game-btn"
+                >
+                  Host Room
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--lg"
+                  onClick={() => {
+                    setErrorBanner(null);
+                    setScreen('join');
+                  }}
+                  data-testid="join-open-btn"
+                >
+                  Join Code
+                </button>
+              </div>
             </div>
-
-            {/* Join Room Inline Card */}
-            {showJoinForm && (
-              <form className="join-drawer" onSubmit={handleJoinRoom}>
-                <h3>Join a Friend&apos;s Room</h3>
-                <div className="join-fields">
-                  <label>
-                    <span>4-Letter Code</span>
-                    <input
-                      type="text"
-                      value={joinCode}
-                      onChange={(e) =>
-                        setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
-                      }
-                      placeholder="e.g. K7MP"
-                      autoCapitalize="characters"
-                      data-testid="join-code-input"
-                    />
-                  </label>
-                  <label>
-                    <span>Your Nickname</span>
-                    <input
-                      type="text"
-                      maxLength={18}
-                      value={playerName}
-                      onChange={(e) => setPlayerName(e.target.value)}
-                      placeholder="Enter name"
-                      data-testid="player-name-input"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="btn btn--primary"
-                    data-testid="join-submit-btn"
-                  >
-                    Join Room
-                  </button>
-                </div>
-              </form>
-            )}
           </section>
 
           {/* Vintage Atlas Preview Art Card */}
@@ -778,6 +757,90 @@ export const App: React.FC = () => {
   }
 
   // =========================================================================
+  // RENDER: DEDICATED JOIN ROOM SCREEN (QR SCAN & MANUAL CODE ENTRY)
+  // =========================================================================
+  if (screen === 'join') {
+    return (
+      <div className="app-shell app-shell--join">
+        <header className="game-topbar">
+          <div className="brand-compact">
+            <span className="brand-crest">✦</span>
+            <strong>Eisenbahn: Germany</strong>
+            <span className="chip-tag chip-tag--gold">Board a Room</span>
+          </div>
+          <div className="topbar-actions">
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={handleExitHome}
+              data-testid="back-home-btn"
+            >
+              ← Main Menu
+            </button>
+          </div>
+        </header>
+
+        <main className="join-page-wrap">
+          <form className="join-page-card" onSubmit={handleJoinRoom}>
+            <span className="wax-pill">
+              {joinCode ? `Room Invite · ${joinCode}` : 'Multi-Device Room Join'}
+            </span>
+            <h2>
+              {joinCode ? `Board Room ${joinCode}` : 'Join a Friend’s Railway Room'}
+            </h2>
+            <p className="muted-note">
+              Enter your nickname to connect immediately. Your phone displays your private train
+              cards and secret destination tickets.
+            </p>
+
+            {errorBanner && <div className="alert-banner">{errorBanner}</div>}
+
+            <div className="join-page-fields">
+              <label className="field-inline">
+                <span>4-Letter Room Code</span>
+                <input
+                  type="text"
+                  value={joinCode}
+                  onChange={(e) =>
+                    setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
+                  }
+                  placeholder="e.g. K7MP"
+                  autoCapitalize="characters"
+                  required
+                  data-testid="join-code-input"
+                />
+              </label>
+
+              <label className="field-inline">
+                <span>Your Nickname</span>
+                <input
+                  type="text"
+                  maxLength={18}
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  placeholder="Enter your name"
+                  autoFocus
+                  required
+                  data-testid="player-name-input"
+                />
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn--primary btn--lg"
+              disabled={joiningPending || joinCode.trim().length < 4}
+              data-testid="join-submit-btn"
+            >
+              {joiningPending ? `Connecting to ${joinCode}…` : `Join Room${joinCode ? ` ${joinCode}` : ''}`}
+            </button>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
+  // =========================================================================
   // RENDER: MULTIPLAYER LOBBY SCREEN
   // =========================================================================
   if (screen === 'lobby' && roomSnapshot) {
@@ -814,7 +877,7 @@ export const App: React.FC = () => {
           </div>
         </header>
 
-        <main className="lobby-grid">
+        <main className={`lobby-grid ${!isHost ? 'lobby-grid--guest' : ''}`}>
           <section className="lobby-card lobby-invite">
             <span className="eyebrow">Scan or Enter Code to Board</span>
             <div className="room-code-display" data-testid="room-code">
@@ -934,11 +997,15 @@ export const App: React.FC = () => {
                     onClick={() => sendWs({ type: 'start_game' })}
                     data-testid="start-game-btn"
                   >
-                    Start Match ({roomSnapshot.seats.length} Players)
+                    {roomSnapshot.seats.length < 2
+                      ? 'Add 1 Player or AI to Start'
+                      : `Start Match (${roomSnapshot.seats.length} Players)`}
                   </button>
                 </>
               ) : (
-                <p className="muted-note">Waiting for the host to blow the starting whistle…</p>
+                <div className="joined-pill" data-testid="guest-joined-status">
+                  ✓ Joined Room <strong>{roomSnapshot.roomCode}</strong> — waiting for the host to start…
+                </div>
               )}
             </div>
           </section>
@@ -1031,6 +1098,17 @@ export const App: React.FC = () => {
         <h3>Card Market</h3>
         <span className="muted-chip">Deck: {game.trainDeckCount}</span>
       </div>
+
+      {game.phase === 'playing' && !isMyTurn && (
+        <div className="turn-wait-pill">
+          ⏳ Waiting for <strong>{activePlayer?.name ?? 'opponent'}&apos;s</strong> turn…
+        </div>
+      )}
+      {isDrawingSecond && (
+        <div className="turn-wait-pill turn-wait-pill--active">
+          Draw 1 more card (face-up Wild unavailable on 2nd draw).
+        </div>
+      )}
 
       <div className="market-grid">
         {game.market.map((card, idx) => {
@@ -1148,9 +1226,7 @@ export const App: React.FC = () => {
         <div className="hand-dock__head">
           <h3>Your Train Cards ({game.self!.hand.length})</h3>
           <span className="muted-chip">
-            {claimableRouteIds.size > 0
-              ? `${claimableRouteIds.size} route${claimableRouteIds.size === 1 ? '' : 's'} claimable now`
-              : 'Collect cards to claim routes'}
+            Owned: {ownedRouteCount} · Affordable: {affordableRouteIds.size}
           </span>
         </div>
         <div className="hand-cards-row" data-testid="player-hand">
@@ -1174,7 +1250,10 @@ export const App: React.FC = () => {
     return (
       <div className="routes-list-panel">
         <div className="panel-heading">
-          <h3>Open Corridors ({openRoutes.length})</h3>
+          <h3>
+            Claimable Tracks ({affordableRouteIds.size})
+          </h3>
+          <span className="muted-chip">Owned: {ownedRouteCount}</span>
           {openRoutes.length > 10 && (
             <button
               type="button"
@@ -1480,7 +1559,7 @@ export const App: React.FC = () => {
                 { id: 'market', label: 'Market' },
                 { id: 'hand', label: `Hand (${game.self.hand.length})` },
                 { id: 'tickets', label: `Tickets (${game.self.tickets.length})` },
-                { id: 'routes', label: `Routes (${claimableRouteIds.size})` },
+                { id: 'routes', label: `Claim (${affordableRouteIds.size})` },
               ] as Array<{ id: MobileTab; label: string }>
             ).map((tab) => (
               <button
